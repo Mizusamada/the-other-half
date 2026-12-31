@@ -8,7 +8,7 @@
   /* the props are one big picture. It is unpacked once, cut into its pieces, and the pieces stay in memory: left to itself the browser throws it away and unpacks all of it again in the middle of a blow */
   const cutUp = src => Promise.all(Object.values(FXMAP).map(m => createImageBitmap(src, m[0], m[1], m[2], m[3]).then(b => { m.b = b; })));
   const picture = () => new Promise((ok, no) => { const i = new Image(); /* cut straight out of the <img> every piece would unpack the whole picture again: seven seconds of nothing when the game is opened by double click */ i.onload = () => i.decode().catch(() => {}).then(() => createImageBitmap(i)).then(ok, () => ok(i)); i.onerror = no; i.src = 'img/fx.webp'; });
-  const ready = (location.protocol === 'file:' ? picture() : fetch('img/fx.webp').then(r => r.blob()).then(b => createImageBitmap(b)).catch(picture)).then(src => cutUp(src).then(() => { if (src.close) src.close(); })).catch(() => {});
+  const ready = UI.first.then(() => location.protocol === 'file:' ? picture() : fetch('img/fx.webp').then(r => r.blob()).then(b => createImageBitmap(b)).catch(picture)).then(src => cutUp(src).then(() => { if (src.close) src.close(); })).catch(() => {});
   function mount(host) { cv = document.createElement('canvas'); cv.className = 'fx'; cv.style.visibility = 'hidden'; host.append(cv); g = cv.getContext('2d'); size(); }
   function size() { if (!cv) return; W = UI.W; H = UI.H; dpr = Math.min(1.5, UI.scale * (devicePixelRatio || 1)) || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   function run() { if (!raf && cv) { cv.style.visibility = 'visible'; last = performance.now(); raf = requestAnimationFrame(tick); } }

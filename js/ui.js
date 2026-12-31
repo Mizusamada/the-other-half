@@ -72,6 +72,10 @@
   const got = {}; UI.have = (L, cap) => ACTOR.quiet(Promise.race([Promise.all(L.map(n => got[n] || (got[n] = (() => { const m = new Image(); m.src = `img/${n}.webp`; return m.decode().then(() => m, () => { delete got[n]; }); })()))), new Promise(r => setTimeout(r, cap || 3000))]));
   /* the line is slow: a button turns on its thread until the page is ready */
   UI.hold = p => { let e = null; const t = setTimeout(() => { e = el('holdon', '<i></i>'); $('#over').append(e); }, 450); return p.then(v => { clearTimeout(t); if (e) e.remove(); return v; }); };
+  /* what the first page is made of comes down the line alone; everything else sets off once it is up */
+  UI.first = new Promise(ok => UI.go = ok); UI.opened = () => document.querySelectorAll('.boot').forEach(e => e.remove()); if (/[?&]quiet/.test(location.search)) addEventListener('DOMContentLoaded', () => { UI.opened(); UI.go(); });
+  UI.type = L => document.fonts ? Promise.all(L.map(f => document.fonts.load(f[0], f[1]).catch(() => {}))) : Promise.resolve();
+  UI.SIGNS = ['fight', 'elite', 'boss', 'event', 'choice', 'echo', 'empty', 'gamble', 'hidden', 'item', 'lost', 'memory', 'rest', 'shop', 'swap', 'tailor'].map(k => 'n_' + k);
   UI.PAPER = ['bg_climb', 'p_wide', 'p_wide2', 'p_wide_d', 'p_wide2_d', 'p_strip', 'p_label', 'p_btn_r', 'p_btn_v'];
   let near = []; UI.warm = L => { near = L.map(n => { const m = new Image(); m.src = `img/${n}.webp`; m.decode().catch(() => {}); return m; }); };
   const kept = {}; UI.art1 = id => { const u = UI.art('card_' + id); return kept[u] || (kept[u] = (() => { const m = Object.assign(new Image(), {src: u}); return m.decode().then(() => m, () => m); })()); };
