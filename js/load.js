@@ -18,11 +18,12 @@
   }
   const later = (j, ms) => { j.at = performance.now() + ms; queue.push(j); setTimeout(turn, ms + 5); };
   async function run(j) {
-    on(j); const stop = j.stop = new AbortController(); j.held = false; let t = 0; const watch = ms => { clearTimeout(t); t = setTimeout(() => stop.abort(), ms); }; watch(14000);
+    on(j); const stop = j.stop = new AbortController(); j.held = false; let t = 0; const watch = ms => { clearTimeout(t); t = setTimeout(() => stop.abort(), ms); }; watch(j.tries ? 9000 : 12000);
     try {
       const box = j.got ? null : await shelf, had = box && key(j.url) && await box.match(key(j.url)).catch(() => null); if (had) { const b = await had.arrayBuffer(); bytes += b.byteLength; clearTimeout(t); off(j); jobs.delete(j.url); j.ok(b); return turn(); }
       const h = j.got ? {Range: `bytes=${j.got}-`} : {}; if (j.got && j.tag) h['If-Range'] = j.tag;
-      const r = await fetch(j.url, {signal: stop.signal, headers: h, cache: 'no-cache', priority: j.rank < 1 ? 'high' : j.rank < 2 ? 'auto' : 'low'});
+      /* asked again under another name: the same name would queue up behind the request that hangs */
+      const r = await fetch(j.tries ? `${j.url}?r=${j.tries}` : j.url, {signal: stop.signal, headers: h, cache: j.tries ? 'no-store' : 'no-cache', priority: j.rank < 1 ? 'high' : j.rank < 2 ? 'auto' : 'low'});
       if (r.status !== 206) { j.parts = []; j.got = 0; } if (!r.ok) { if (r.status >= 400 && r.status < 500 && ![408, 416, 425, 429].includes(r.status)) j.lost = true; throw Error(r.status); }
       const size = r.headers.get('content-encoding') ? 0 : j.got + +(r.headers.get('content-length') || 0); j.tag = r.headers.get('content-encoding') ? '' : r.headers.get('etag') || ''; const from = r.body.getReader(); watch(9000);
       for (;;) { const {done, value} = await from.read(); if (done) break; j.parts.push(value); j.got += value.length; bytes += value.length; watch(9000); } if (size && j.got < size) throw Error('short');
@@ -44,5 +45,7 @@
   /* a picture is fetched here and then unpacked from what the browser kept. It resolves with the picture, or with nothing if there is no such file */
   const unpack = (m, url) => { m.src = url; return m.decode().then(() => m); };
   const img = (url, rank, m) => { m = m || new Image(); return (FILE ? Promise.resolve() : get(url, rank)).then(() => unpack(m, url).catch(() => new Promise(r => setTimeout(r, 400)).then(() => unpack(m, url + (FILE ? '' : '?again'))))).catch(() => null); };
-  root.LOAD = {get, img, hurry, drop, get slow() { return rate() < 7e5; }, get rate() { return Math.round(rate() / 1024); }, get line() { return [...busy].map(j => `*${j.url} ${j.rank} ${j.got >> 10}K`).concat(queue.map(j => `${j.url} ${j.rank}`)); }};
+  /* a picture on the page that broke on the way is put back as soon as it is here */
+  addEventListener('error', e => { const t = e.target; if (FILE || !t || t.tagName !== 'IMG' || !t.isConnected || (t.again = (t.again || 0) + 1) > 4) return; const u = t.src.split(/[?#]/)[0], base = new URL('.', location.href).href; if (u.startsWith(base)) img(u.slice(base.length), 0).then(m => { if (m && t.isConnected) t.src = `${u}?again=${t.again}`; }); }, true);
+  root.LOAD = {get, img, hurry, drop, get slow() { return rate() < 7e5; }, get rate() { return Math.round(rate() / 1024); }, get line() { return [...busy].map(j => `*${j.url} ${j.rank} ${j.got >> 10}K${j.tries ? ' try ' + (j.tries + 1) : ''}`).concat(queue.map(j => `${j.url} ${j.rank}`)); }};
 })(this);
