@@ -30,7 +30,7 @@
       clearTimeout(t); const all = new Uint8Array(j.got); let a = 0; for (const p of j.parts) { all.set(p, a); a += p.length; } off(j); j.parts = [];
       const put = key(j.url) && await shelf; if (put) { const type = r.headers.get('content-type') || ''; await put.put(key(j.url), new Response(all.slice(), {headers: {'content-type': type, 'content-length': String(all.length)}})).catch(() => {}); } if (jobs.get(j.url) === j) jobs.delete(j.url); j.ok(all.buffer);
     } catch (e) {
-      clearTimeout(t); off(j); if (j.gone) { j.no(e); } else if (j.lost) { jobs.delete(j.url); j.no(e); } else if (j.held) later(j, 0); else { j.tries++; /* a picture that nobody keeps for us has to come in one piece */ if (!j.tag) { j.parts = []; j.got = 0; } later(j, Math.min(5000, 250 * 2 ** Math.min(j.tries, 5))); }
+      clearTimeout(t); off(j); if (j.gone) { j.no(e); } else if (j.lost) { jobs.delete(j.url); j.no(e); } else if (j.held) later(j, 0); else { j.tries++; rough.add(j.url); /* a picture that nobody keeps for us has to come in one piece */ if (!j.tag) { j.parts = []; j.got = 0; } later(j, Math.min(5000, 250 * 2 ** Math.min(j.tries, 5))); }
     }
     turn();
   }
@@ -43,9 +43,15 @@
   /* nobody will want it after all */
   function drop(url) { const j = jobs.get(url); if (!j) return; j.gone = true; jobs.delete(url); const i = queue.indexOf(j); if (i >= 0) { queue.splice(i, 1); j.no(Error('gone')); } else if (j.stop) j.stop.abort(); }
   /* a picture is fetched here and then unpacked from what the browser kept. It resolves with the picture, or with nothing if there is no such file */
+  const nap = ms => new Promise(r => setTimeout(r, ms)), rough = new Set(), sw = !FILE && VER && navigator.serviceWorker;
+  /* the browser asks for the file once more by itself. If it had to be asked for twice already, that is left to the shelf in the house: a line like this one may swallow the question */
+  const inHouse = () => sw && !sw.controller ? Promise.race([new Promise(r => sw.addEventListener('controllerchange', r, {once: true})), nap(5000)]) : Promise.resolve();
   const unpack = (m, url) => { m.src = url; return m.decode().then(() => m); };
-  const img = (url, rank, m) => { m = m || new Image(); return (FILE ? Promise.resolve() : get(url, rank)).then(() => unpack(m, url).catch(() => new Promise(r => setTimeout(r, 400)).then(() => unpack(m, url + (FILE ? '' : '?again'))))).catch(() => null); };
+  const img = async (url, rank, m) => { m = m || new Image(); if (FILE) return unpack(m, url).catch(() => null); try { await get(url, rank); } catch (e) { return null; } if (rough.has(url)) await inHouse();
+    for (let i = 0; i < 6; i++) { const v = await Promise.race([unpack(m, i ? `${url}?again=${i}` : url).catch(() => 0), nap(4000 + i * 1500)]); if (v) return v; await nap(300); } return null; };
   /* a picture on the page that broke on the way is put back as soon as it is here */
   addEventListener('error', e => { const t = e.target; if (FILE || !t || t.tagName !== 'IMG' || !t.isConnected || (t.again = (t.again || 0) + 1) > 4) return; const u = t.src.split(/[?#]/)[0], base = new URL('.', location.href).href; if (u.startsWith(base)) img(u.slice(base.length), 0).then(m => { if (m && t.isConnected) t.src = `${u}?again=${t.again}`; }); }, true);
-  root.LOAD = {get, img, hurry, drop, get slow() { return rate() < 7e5; }, get rate() { return Math.round(rate() / 1024); }, get line() { return [...busy].map(j => `*${j.url} ${j.rank} ${j.got >> 10}K${j.tries ? ' try ' + (j.tries + 1) : ''}`).concat(queue.map(j => `${j.url} ${j.rank}`)); }};
+  /* the letters are used as they came, straight from memory */
+  const faces = {}, face = (file, fam, weight, rank) => { const u = `font/${file}.woff`; if (faces[u]) { hurry(u, rank); return faces[u]; } return faces[u] = get(u, rank).then(b => { let range = ''; for (const c of document.styleSheets) try { for (const r of c.cssRules) if (r.type === 5 && r.cssText.includes('/' + file + '.woff')) range = r.style.getPropertyValue('unicode-range'); } catch (e) {} const f = new FontFace(fam, b, Object.assign({weight: String(weight)}, range ? {unicodeRange: range} : {})); document.fonts.add(f); return f.load(); }).catch(() => document.fonts.load(`${weight} 20px ${fam}`, 'A另').catch(() => {})); };
+  root.LOAD = {face, get, img, hurry, drop, get slow() { return rate() < 7e5; }, get rate() { return Math.round(rate() / 1024); }, get line() { return [...busy].map(j => `*${j.url} ${j.rank} ${j.got >> 10}K${j.tries ? ' try ' + (j.tries + 1) : ''}`).concat(queue.map(j => `${j.url} ${j.rank}`)); }};
 })(this);
