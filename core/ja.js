@@ -1394,7 +1394,7 @@
  "EMPTY ROOM": "空き部屋",
  "CANNOT TELL": "見えない",
  "I KNOW THIS": "知ってる",
- "TRY IT OUT": "練習する",
+ "HOW TO PLAY": "遊び方",
  "Drag it onto them.": "あいつまで引っぱる。",
  "The number up there is coming for you. Hide.": "頭の上の数字がこっちに来る。隠れて。",
  "Their turn.": "次は向こうの番。",

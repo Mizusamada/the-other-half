@@ -69,16 +69,21 @@
   /* every card picture is in memory before a hand is dealt, so none of them pops in late */
   /* pictures the next room will need, unpacked while you are still choosing the door */
   /* pictures that have to be there before the page is: resolves when they are, or when waiting longer would be worse */
-  const got = {}; UI.have = (L, cap) => ACTOR.quiet(Promise.race([Promise.all(L.map(n => got[n] || (got[n] = (() => { const m = new Image(); m.src = `img/${n}.webp`; return m.decode().then(() => m, () => { delete got[n]; }); })()))), new Promise(r => setTimeout(r, cap || 3000))]));
+  const got = {}, bring = (n, r) => { const u = `img/${n}.webp`; if (got[n]) { LOAD.hurry(u, r); return got[n]; } return got[n] = LOAD.img(u, r).then(m => { if (!m) delete got[n]; return m; }); };
+  UI.have = (L, cap, r) => Promise.race([Promise.all(L.map(n => bring(n, r || 0))), new Promise(ok => setTimeout(ok, cap || 3000))]);
+  /* a page is not turned before its picture is there */
+  UI.need = (...L) => UI.hold(UI.have(L.map(n => n === 'bg_shop3' ? n : UI.art(n).slice(4, -5)), 6e5));
   /* the line is slow: a button turns on its thread until the page is ready */
   UI.hold = p => { let e = null; const t = setTimeout(() => { e = el('holdon', '<i></i>'); $('#over').append(e); }, 450); return p.then(v => { clearTimeout(t); if (e) e.remove(); return v; }); };
   /* what the first page is made of comes down the line alone; everything else sets off once it is up */
   UI.first = new Promise(ok => UI.go = ok); UI.opened = () => document.querySelectorAll('.boot').forEach(e => e.remove()); if (/[?&]quiet/.test(location.search)) addEventListener('DOMContentLoaded', () => { UI.opened(); UI.go(); });
-  UI.type = L => document.fonts ? Promise.all(L.map(f => document.fonts.load(f[0], f[1]).catch(() => {}))) : Promise.resolve();
+  UI.type = L => document.fonts ? Promise.all(L.map(f => LOAD.get(`font/${f[2]}.woff`, 0).catch(() => {}).then(() => document.fonts.load(f[0], f[1])).catch(() => {}))) : Promise.resolve();
+  /* the letters the rest of the game is written in */
+  UI.letters = r => W.lang ? Promise.all(['serif', 'sans', 'text'].flatMap(f => W.lang === 2 ? [f, f + '_ja'] : [f]).map(f => LOAD.get(`font/${f}.woff`, r).catch(() => {}))).then(() => Promise.all([['900 40px HalfSerif', '门'], ['900 40px HalfSans', '门'], ['600 20px HalfText', '门']].map(f => document.fonts.load(f[0], f[1]).catch(() => {})))) : Promise.resolve();
   UI.SIGNS = ['fight', 'elite', 'boss', 'event', 'choice', 'echo', 'empty', 'gamble', 'hidden', 'item', 'lost', 'memory', 'rest', 'shop', 'swap', 'tailor'].map(k => 'n_' + k);
   UI.PAPER = ['bg_climb', 'p_wide', 'p_wide2', 'p_wide_d', 'p_wide2_d', 'p_strip', 'p_label', 'p_btn_r', 'p_btn_v'];
-  let near = []; UI.warm = L => { near = L.map(n => { const m = new Image(); m.src = `img/${n}.webp`; m.decode().catch(() => {}); return m; }); };
-  const kept = {}; UI.art1 = id => { const u = UI.art('card_' + id); return kept[u] || (kept[u] = (() => { const m = Object.assign(new Image(), {src: u}); return m.decode().then(() => m, () => m); })()); };
+  let near = []; UI.warm = L => { near = L.map(n => bring(n, 1)); };
+  const kept = {}; UI.art1 = id => { const u = UI.art('card_' + id); return kept[u] || (kept[u] = (() => { return LOAD.img(u, 4); })()); };
   /* card pictures come in two at a time, the ones you start with first: people and places go before them */
   UI.artAll = () => { const L = [...new Set([...Object.values(CONTENT.START).flat(), ...Object.keys(CONTENT.CARDS)])].filter(k => CONTENT.CARDS[k] && (k !== 'names' || CONTENT.LAYERS > 1) && (k !== 'not' || CONTENT.LAYERS > 2)), next = () => L.length ? UI.art1(L.shift()).then(next) : 0; return Promise.all([next(), next()]); };
   /* a card is two sheets of paper that meet in the middle. A card as printed has one colour and a row of holes; a spliced one keeps the colour of each parent and is held by red thread */

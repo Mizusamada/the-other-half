@@ -172,8 +172,8 @@
   const seenPick = (run, kind) => { const all = Object.keys(STORY.EVENTS).filter(k => STORY.EVENTS[k].kind === kind && (!STORY.EVENTS[k].layer || STORY.EVENTS[k].layer === STORY.at)), left = all.filter(k => !run.seen.includes(k)), id = RULES.pick(run.rs, left.length ? left : all); run.seen.push(id); return id; };
   /* the picture is decoded before the page is torn open: the hole never shows an empty page */
   const OF = n => STORY.at > 1 ? n + STORY.at : n;
-  const ART = {rest: 'bg_rest2', shop: 'bg_shop3', tailor: 'bg_tailor', swap: 'ev_swap', get item() { return OF('ev_lost'); }, get memory() { return OF('st_memory'); }, gamble: 'ev_gamble', echo: 'ev_echo'}; let held = null;
-  const drawn = art => { held = Object.assign(new Image(), {src: art === 'bg_shop3' ? 'img/bg_shop3.webp' : UI.art(art)}); return Promise.race([held.decode().catch(() => {}), wait(500)]); };
+  const ART = {rest: 'bg_rest2', shop: 'bg_shop3', tailor: 'bg_tailor', swap: 'ev_swap', get item() { return OF('ev_lost'); }, get memory() { return OF('st_memory'); }, gamble: 'ev_gamble', echo: 'ev_echo'};
+  const drawn = art => UI.need(art);
   async function visit(run, type) {
     if (ART[type]) await drawn(ART[type]);
     if (type === 'rest') return rest(run); if (type === 'shop') return shop(run); if (type === 'tailor') return tailor(run); if (type === 'swap') return swap(run); if (type === 'item') return items(run); if (type === 'memory') return memory(run); if (type === 'gamble') return gamble(run); if (type === 'echo') return echo(run);
@@ -285,19 +285,19 @@
   /* ---------- the end of the layer ---------- */
   async function morning(run) {
     /* that morning opens out of the hound and takes the whole page; nobody stands in front of it */
-    FIG.yarn(null); FIG.clear(); let s = picture(OF('st_morning'), 'alone story'); UI.show(s, {how: 'grow', rect: {x: UI.W * .74 - 70, y: UI.H * .42, w: 140, h: 110}}); SND.music('end'); await wait(900); await lines(STORY.scene('morning', UI.hero)); await wait(300);
-    let [id, rect] = await table(run); if (NET.on) id = await NET.vote('table', id, run.rs); const T = STORY.TABLE[STORY.at], k = STORY.at > 1 && !T.a.some(a => a[5] && a[0] === id) ? id + STORY.at : id; s = picture('st_' + k, 'alone story'); UI.show(s, {how: 'grow', rect}); await wait(1000); await lines(STORY.scene(id, UI.hero)); await wait(620); await UI.banner(`<small>${t(T.who)}</small>${UI.split(t(STORY.ENDINGS[k].n))}`, id === 'keep' ? 'red low' : 'low', 1500);
-    s = picture('st_top', 'alone story'); UI.show(s, {how: 'rip', slant: 1}); await wait(500); await lines(STORY.scene('last', UI.hero)); return k;
+    await UI.need(OF('st_morning')); FIG.yarn(null); FIG.clear(); let s = picture(OF('st_morning'), 'alone story'); UI.show(s, {how: 'grow', rect: {x: UI.W * .74 - 70, y: UI.H * .42, w: 140, h: 110}}); SND.music('end'); await wait(900); await lines(STORY.scene('morning', UI.hero)); await wait(300);
+    let [id, rect] = await table(run); if (NET.on) id = await NET.vote('table', id, run.rs); const T = STORY.TABLE[STORY.at], k = STORY.at > 1 && !T.a.some(a => a[5] && a[0] === id) ? id + STORY.at : id; await UI.need('st_' + k); s = picture('st_' + k, 'alone story'); UI.show(s, {how: 'grow', rect}); await wait(1000); await lines(STORY.scene(id, UI.hero)); await wait(620); await UI.banner(`<small>${t(T.who)}</small>${UI.split(t(STORY.ENDINGS[k].n))}`, id === 'keep' ? 'red low' : 'low', 1500);
+    await UI.need('st_top'); s = picture('st_top', 'alone story'); UI.show(s, {how: 'rip', slant: 1}); await wait(500); await lines(STORY.scene('last', UI.hero)); return k;
   }
   /* the room at the tip: they are sitting there already; then they lean over the table and look past you */
   async function summit(run) {
-    FIG.yarn(null); FIG.clear(); let s = picture('st_name4', 'alone story'); UI.show(s, {how: 'rip', slant: 1}); SND.music('end'); await wait(900); await lines(STORY.scene(run.mates ? 'enter2' : 'enter', UI.hero)); await wait(200);
-    s = picture('st_look', 'alone story'); UI.show(s, {how: 'cut'}); await wait(520); await lines(STORY.scene('look', UI.hero)); await wait(200);
+    FIG.yarn(null); FIG.clear(); await UI.need('st_name4'); let s = picture('st_name4', 'alone story'); UI.show(s, {how: 'rip', slant: 1}); SND.music('end'); await wait(900); await lines(STORY.scene(run.mates ? 'enter2' : 'enter', UI.hero)); await wait(200);
+    await UI.need('st_look'); s = picture('st_look', 'alone story'); UI.show(s, {how: 'cut'}); await wait(520); await lines(STORY.scene('look', UI.hero)); await wait(200);
   }
   /* it is over; the table again, but this time it is you on it */
   async function last(run) {
-    FIG.yarn(null); FIG.clear(); let s = picture('st_look', 'alone story'); UI.show(s, {how: 'grow', rect: {x: UI.W * .74 - 70, y: UI.H * .42, w: 140, h: 110}}); SND.music('end'); await wait(900); await lines(STORY.scene('after', UI.hero)); await wait(300);
-    let [id, rect] = await table(run); if (NET.on) id = await NET.vote('table', id, run.rs); s = picture('st_' + id, 'alone story'); UI.show(s, {how: 'grow', rect}); await wait(1000); await lines(STORY.scene(id, UI.hero)); await wait(620);
+    FIG.yarn(null); FIG.clear(); await UI.need('st_look'); let s = picture('st_look', 'alone story'); UI.show(s, {how: 'grow', rect: {x: UI.W * .74 - 70, y: UI.H * .42, w: 140, h: 110}}); SND.music('end'); await wait(900); await lines(STORY.scene('after', UI.hero)); await wait(300);
+    let [id, rect] = await table(run); if (NET.on) id = await NET.vote('table', id, run.rs); await UI.need('st_' + id); s = picture('st_' + id, 'alone story'); UI.show(s, {how: 'grow', rect}); await wait(1000); await lines(STORY.scene(id, UI.hero)); await wait(620);
     await UI.banner(`<small>${t('The Other Half', '另一半')}</small>${UI.split(t(STORY.ENDINGS[id].n))}`, id === 'forget' ? 'red low' : id === 'cups' ? 'low base' : 'low', 2100); return id;
   }
   /* what to do with it: his table from straight above, three pictures on it, and your own two hands with the thread between them */
