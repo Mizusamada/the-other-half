@@ -4,18 +4,18 @@
 (function (root) {
   const COL = {v: '#f0492b', p: '#6420b8', i: '#1b1033', c: '#fff4e2', a: '#ff9f58', l: '#b9a2e3'}, BIT = {a: ['bit0', 'bit1', 'bit10'], v: ['bit2', 'bit9'], c: ['bit3', 'bit6', 'bit7'], p: ['bit4', 'bit11'], i: ['bit4', 'bit11'], l: ['bit5', 'bit8']};
   const CUT = {v: 'cut1', p: 'cut2', a: 'cut3', l: 'cut4', i: 'cut5', c: 'cut6'};
-  let cv, g, live = [], raf = 0, last = 0, dpr = 1, W = 1600, H = 900, stop = 0; 
+  let cv, g, live = [], raf = 0, last = 0, dpr = 1, W = 1600, H = 900, N = 0, stop = 0; 
   /* the props are one big picture. It is unpacked once, cut into its pieces, and the pieces stay in memory: left to itself the browser throws it away and unpacks all of it again in the middle of a blow */
   const cutUp = src => Promise.all(Object.values(FXMAP).map(m => createImageBitmap(src, m[0], m[1], m[2], m[3]).then(b => { m.b = b; })));
   const picture = () => new Promise((ok, no) => { const i = new Image(); /* cut straight out of the <img> every piece would unpack the whole picture again: seven seconds of nothing when the game is opened by double click */ i.onload = () => i.decode().catch(() => {}).then(() => createImageBitmap(i)).then(ok, () => ok(i)); i.onerror = no; i.src = 'img/fx.webp'; });
   const ready = UI.first.then(() => location.protocol === 'file:' ? picture() : fetch('img/fx.webp').then(r => r.blob()).then(b => createImageBitmap(b)).catch(picture)).then(src => cutUp(src).then(() => { if (src.close) src.close(); })).catch(() => {});
   function mount(host) { cv = document.createElement('canvas'); cv.className = 'fx'; cv.style.visibility = 'hidden'; host.append(cv); g = cv.getContext('2d'); size(); }
-  function size() { if (!cv) return; W = UI.W; H = UI.H; dpr = Math.min(1.5, UI.scale * (devicePixelRatio || 1)) || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  function size() { if (!cv) return; W = UI.W; H = UI.H; dpr = Math.min(1.5, UI.scale * (devicePixelRatio || 1)) || 1; N = Math.max(0, Math.ceil((innerWidth / UI.scale - W) / 2)); cv.style.left = -N + 'px'; cv.style.width = W + 2 * N + 'px'; cv.width = Math.round((W + 2 * N) * dpr); cv.height = Math.round(H * dpr); }
   function run() { if (!raf && cv) { cv.style.visibility = 'visible'; last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(t) {
     let dt = Math.min(.034, (t - last) / 1000); last = t; if (stop > 0) { stop -= dt; dt = 0; }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); live = live.filter(p => (p.t += dt) < p.d); live.sort((a, b) => (a.z || 0) - (b.z || 0)); for (const p of live) if (p.t >= 0) p.f(p, p.t / p.d, dt);
-    raf = live.length ? requestAnimationFrame(tick) : 0; if (!raf) { g.clearRect(0, 0, W, H); cv.style.visibility = 'hidden'; }
+    g.setTransform(dpr, 0, 0, dpr, N * dpr, 0); g.clearRect(-N, 0, W + 2 * N, H); live = live.filter(p => (p.t += dt) < p.d); live.sort((a, b) => (a.z || 0) - (b.z || 0)); for (const p of live) if (p.t >= 0) p.f(p, p.t / p.d, dt);
+    raf = live.length ? requestAnimationFrame(tick) : 0; if (!raf) { g.clearRect(-N, 0, W + 2 * N, H); cv.style.visibility = 'hidden'; }
   }
   const add = (d, f, o) => { const p = Object.assign({t: 0, d, f}, o); live.push(p); run(); return p; }, R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const out = k => 1 - Math.pow(1 - k, 3), inn = k => k * k * k, back = k => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
