@@ -145,6 +145,10 @@
   UI.letters = r => W.lang && location.protocol !== 'file:' ? Promise.all([['serif', 'HalfSerif', 900], ['sans', 'HalfSans', 900], ['text', 'HalfText', 600]].flatMap(f => W.lang === 2 ? [f, [f[0] + '_ja', f[1], f[2]]] : [f]).map(f => LOAD.face(f[0], f[1], f[2], r))) : Promise.resolve();
   UI.SIGNS = ['fight', 'elite', 'boss', 'event', 'choice', 'echo', 'empty', 'gamble', 'hidden', 'item', 'lost', 'memory', 'rest', 'shop', 'swap', 'tailor'].map(k => 'n_' + k);
   UI.PAPER = ['bg_climb', 'p_wide', 'p_wide2', 'p_wide_d', 'p_wide2_d', 'p_strip', 'p_label', 'p_btn_r', 'p_btn_v'];
+  /* small pictures: waited for, but not for ever. pics: all that are on a page that is about to open */
+  UI.bring = L => UI.hold(UI.have(L, 15000)); UI.pics = s => UI.bring([...new Set([...s.innerHTML.matchAll(/img\/([\w]+)\.webp/g)].map(m => m[1]))]);
+  /* a long word gets smaller, it does not hang over the edge of its paper */
+  UI.fitB = n => { const m = W.lang ? 0 : Math.max(...n.split(' ').map(w => w.length)); return `<b${m > 8 ? ` style="zoom:${(8.4 / m).toFixed(2)}"` : ''}>${n}</b>`; };
   /* the pictures of the cards everybody starts with */
   UI.opening = () => [...new Set(Object.values(CONTENT.START).flat())].filter(k => CONTENT.CARDS[k]).map(k => 'card_' + k);
   let near = []; UI.warm = L => { near = L.map(n => bring(n, 1)); };
@@ -259,7 +263,7 @@
   /* her thread crosses the picture from the needle's point, the picture gives way along it, and there it is, close enough to smell */
   UI.closeup = async function (art, html, from, hold, covered) {
     const page = now; if (page) page.classList.add('hush');
-    const pic = new Image(); pic.src = `img/cu_${art}.webp`; if (pic.decode) await pic.decode().catch(() => {});
+    const pic = new Image(); await UI.hold(Promise.race([LOAD.img(`img/cu_${art}.webp`, 0, pic), UI.wait(15000)]));
     const w = innerWidth / UI.scale, h = innerHeight / UI.scale, s = el('closeup', `<div class="tornlip"></div><div class="tornin"></div><svg><path/></svg><div class="txt" style="visibility:hidden">${html}</div>`), [lip, inn, svg, txt] = s.children, P = 26, mid = x => h * .5 + (x / w - .5) * -h * .2;
     const J = [0, 1].map(k => [...Array(P + 1)].map((_, i) => (i % 2 ? 1 : -1) * (6 + (i * 37 + k * 53) % 17))), shape = (o, g) => { const top = [], low = []; for (let i = 0; i <= P; i++) { const x = -30 + (w + 60) * i / P, y = mid(x), q = Math.min(1, o * 4); top.push([x, y - h * .47 * o - g * q + J[0][i] * q]); low.push([x, y + h * .47 * o + g * q + J[1][i] * q]); } return UI.poly([...top, ...low.reverse()], 'px'); };
     const o = $('#over').getBoundingClientRect(), dx = -o.left / UI.scale, dy = -o.top / UI.scale; s.style.cssText = `left:${dx}px;top:${dy}px;width:${w}px;height:${h}px`; $('#over').append(s); { const n = txt.querySelector('.split'), f = w * .84 / txt.offsetWidth; if (n && f < 1) n.style.fontSize = Math.floor(parseFloat(getComputedStyle(n).fontSize) * (f - .03)) + 'px'; } inn.append(pic);
