@@ -25,10 +25,10 @@
   const tip = () => { if (!A || !at || !A.k) return null; const T = TIPS[A.k], n = A.name; if (!T || (n === 'walk' && A.src < 62) || (n === 'enter' && A.src > 24)) return null; const q = T[Math.min(A.i, T.length - 1)]; if (!q) return null; const m = live(); return {x: m.x + (q[0] - ACTOR.GX) * m.s, y: m.y + (q[1] - ACTOR.GY) * m.s}; };
   /* where the figure really is this instant, moving or not */
   function live() { if (performance.now() > moveEnd) return at; const m = new DOMMatrix(getComputedStyle(hold).transform); return {x: m.e, y: m.f, s: m.a}; }
-  let shown = [], goal = null;
+  let shown = [], goal = null, drawn = '', calm = false;
   function loop(t) {
-    if (!box.isConnected) return; requestAnimationFrame(loop); const p = line && tip(); yarn.classList.toggle('on', !!p); if (!p) { shown = []; return; }
-    goal = line(p); if (!goal) { yarn.classList.remove('on'); return; } const g = goal.flat(); if (shown.length !== g.length) shown = g.slice(); else shown = shown.map((v, i) => v + (g[i] - v) * (i < 2 ? 1 : .24)); sway *= .92;
+    if (!box.isConnected) return; requestAnimationFrame(loop); if (ACTOR.POCKET && line && A && calm && shown.length && sway < .3 && t > moveEnd + 60) { /* on a phone the thread is drawn anew with every picture of the film, not twice in between */ const f = A.el.dataset.f; if (f === drawn) return; drawn = f; } const p = line && tip(); yarn.classList.toggle('on', !!p); if (!p) { shown = []; return; }
+    goal = line(p); if (!goal) { yarn.classList.remove('on'); return; } const g = goal.flat(); if (shown.length !== g.length) shown = g.slice(); else shown = shown.map((v, i) => v + (g[i] - v) * (i < 2 ? 1 : .24)); calm = shown.every((v, i) => Math.abs(g[i] - v) < .6); sway *= .92;
     const q = shown, w = Math.sin(t / 700) * 5 + Math.sin(t / 26) * sway; let d = `M${q[0].toFixed(1)} ${q[1].toFixed(1)}`; if (goal.bow) d += `Q${(q[2] + w).toFixed(1)} ${(q[3] + w).toFixed(1)} ${q[4].toFixed(1)} ${q[5].toFixed(1)}`; for (let i = goal.bow ? 6 : 2; i + 1 < q.length; i += 2) { const x0 = q[i - 2], y0 = q[i - 1], x1 = q[i], y1 = q[i + 1], L = Math.hypot(x1 - x0, y1 - y0), sag = Math.min(70, L * .13) + w; d += `Q${((x0 + x1) / 2).toFixed(1)} ${((y0 + y1) / 2 + sag).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
     yarn.querySelectorAll('path').forEach(e => e.setAttribute('d', d));
   }

@@ -15,7 +15,7 @@
   function fit() {
     const a = innerWidth / innerHeight, sq = Math.min(1, Math.max(0, (1.6 - a) / .6)); let W = 1600, H = 900; if (a < 1.6) { H = Math.round(900 + sq * 270); W = Math.round(H * a); if (W < 1000) { W = 1000; H = Math.round(W / a); } } UI.W = W; UI.H = H; UI.tall = a < 1.35;
     const s = Math.min(innerWidth / W, innerHeight / H); UI.scale = s; UI.x = (innerWidth - W * s) / 2; UI.y = (innerHeight - H * s) / 2;
-    const g = $('#stage'); g.style.setProperty('--w', W + 'px'); g.style.setProperty('--h', H + 'px'); g.classList.toggle('tall', UI.tall); g.style.transform = `translate(${UI.x}px,${UI.y}px) scale(${s})`;
+    const g = $('#stage'); g.style.setProperty('--w', W + 'px'); g.style.setProperty('--h', H + 'px'); g.classList.toggle('tall', UI.tall); g.classList.toggle('slim', UI.tall && W < 1100); g.style.transform = `translate(${UI.x}px,${UI.y}px) scale(${s})`;
     g.classList.toggle('small', s < .62); g.style.setProperty('--ox', -UI.x / s + 'px'); g.style.setProperty('--oy', -UI.y / s + 'px'); g.style.setProperty('--fw', innerWidth / s + 'px'); g.style.setProperty('--fh', innerHeight / s + 'px');
   }
   UI.point = e => ({x: (e.clientX - UI.x) / UI.scale, y: (e.clientY - UI.y) / UI.scale});

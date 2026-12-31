@@ -549,3 +549,10 @@ html[lang=ja] .swap .there .thing b{font-size:23px;letter-spacing:-.04em;white-s
 .tall .climbhow .rails{top:158px;gap:8px}.tall .climbhow .now{top:176px}.tall .climbhow .stave{height:66px}.tall .climbhow .back{left:40px;right:auto;bottom:44px}
 .tall .heroes .info{max-width:388px}.tall .heroes .info p{white-space:normal}
 
+
+/* a phone held upright: the line hangs in the empty air beside her, not behind her hair */
+.slim .map .said{left:430px;right:24px;bottom:auto;top:62%;padding:18px 30px 20px;font-size:29px}
+.slim .title .logo{font-size:138px}.slim .title .sub{font-size:21px;letter-spacing:.22em}
+/* the stall, upright: the list hangs in the middle of the curtain with the card beside it; name, words and the two ways out stand one above the other next to her */
+html .slim .scene.shop .wares{left:36px;top:660px;zoom:1.2}#stage.tall.slim .scene.shop .held{left:622px;right:auto;top:792px;margin:0}#stage.tall.slim .scene.shop .ware.bird{left:634px}
+html .slim .scene.shop h1{left:auto;right:44px;bottom:330px;font-size:84px}html .slim .scene.shop .patter{left:auto;right:46px;bottom:282px;font-size:25px;text-align:right}html .slim .scene.shop .grab{right:44px;bottom:148px}html .slim .scene.shop .back{right:44px;bottom:48px}
